@@ -1,5 +1,5 @@
 
-Repository for storing shared code infrastructure used in Azure for our services. 
+Repository for storing shared code infrastructure used in Azure by our services. 
 
 ## Developer Steps
 
@@ -18,11 +18,21 @@ If missing:
 
 ### Create a folder and Inside Create Azure Function project
 Terminal:
-```
+```bash
 >>> mvn archetype:generate -DarchetypeGroupId=com.microsoft.azure -DarchetypeArtifactId=azure-functions-archetype -DarchetypeVersion=1.38 -DgroupId=com.patchflow -DartifactId=projectanalyzer-function -DinteractiveMode=false
+
+OR
+
+mvn archetype:generate ^
+-DarchetypeGroupId=com.microsoft.azure ^
+-DarchetypeArtifactId=azure-functions-archetype ^
+-DarchetypeVersion=1.38 ^
+-DgroupId=com.patchflow ^
+-DartifactId=patchflowai-pistory ^
+-DinteractiveMode=false
 ```
 OR
-In VS Code:  
+In VS Code (Recommended):  
 1. Install extension: Azure Functions
 2. Press: Ctrl + Shift + P
 3. Search: Azure Functions: Create New Project
@@ -33,11 +43,16 @@ In VS Code:
 
 ### Test locally
 ```
->>> mvn clean package          
+>>> mvn clean package -DskipTests   
+>>> mvn azure-functions:run   
+Skip tests while developing  
+
+OR Delete the template tests and run  
+>>> mvn clean package
+>>> mvn azure-functions:run
 ```
 
-### Deploy this function
+### Deploy this function to Azure
 ```
->>> mvn azure-functions:run 
 >>> mvn azure-functions:deploy
 ```

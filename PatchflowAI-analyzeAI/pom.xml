@@ -14,7 +14,7 @@
         <java.version>17</java.version>
         <azure.functions.maven.plugin.version>1.40.0</azure.functions.maven.plugin.version>
         <azure.functions.java.library.version>3.2.2</azure.functions.java.library.version>
-        <functionAppName>${FUNCTION_APP_NAME}</functionAppName>
+        <functionAppName>projectanalyzer</functionAppName>
     </properties>
 
     <dependencies>
@@ -63,9 +63,9 @@
                 <version>1.40.0</version>
                 <configuration>
                     <!-- function app name -->
-                    <appName>${FUNCTION_APP_NAME}</appName>
+                    <appName>projectanalyzer</appName>
                     <!-- function app resource group -->
-                    <resourceGroup>${YOUR_RESOURCE_GROUP}</resourceGroup>
+                    <resourceGroup>PatchflowAI</resourceGroup>
                     <!-- function app region-->
                     <!-- refers https://github.com/microsoft/azure-maven-plugins/wiki/Azure-Functions:-Configuration-Details#supported-regions for all valid values -->
                     <region>centralindia</region>

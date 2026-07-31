@@ -62,9 +62,10 @@ public class Function {
 
             String[] models = {
                 "google/gemma-4-31b-it:free",
-                "meta-llama/llama-3.3-8b-instruct:free",
-                "mistralai/mistral-7b-instruct:free",
-                "qwen/qwen3-30b-a3b:free"
+                "meta-llama/llama-3.3-70b-instruct:free",
+                "mistralai/mistral-small-3.2-24b-instruct:free",
+                "cohere/north-mini-code:free",
+                "nvidia/nemotron-3-ultra-550b-a55b:free"
             };
 
             String aiResponse = null;
@@ -73,7 +74,7 @@ public class Function {
 
                 JsonObject payload = new JsonObject();
                 payload.addProperty("model", model);
-                payload.addProperty("max_tokens", 300);
+                payload.addProperty("max_tokens", 500);
                 payload.addProperty("temperature", 0.5);
 
                 JsonObject message = new JsonObject();
@@ -97,9 +98,21 @@ public class Function {
                 HttpResponse<String> response =
                     client.send(aiRequest, HttpResponse.BodyHandlers.ofString());
 
+                if (response.statusCode() == 429) {
+                    continue;
+                }
+
+                if (response.statusCode() >= 400) {
+                    continue;
+                }
                     
-                JsonObject jsonResponse =
-                    JsonParser.parseString(response.body()).getAsJsonObject();
+                JsonObject jsonResponse;
+                try {
+                    jsonResponse = JsonParser.parseString(response.body()).getAsJsonObject();
+                } catch (Exception ex) {
+                    context.getLogger().warning("Invalid JSON returned by model: " + model);
+                    continue;
+                }
                 
                 if (jsonResponse.has("choices")) {
                     aiResponse = jsonResponse
@@ -109,8 +122,6 @@ public class Function {
                         .getAsJsonObject("message")
                         .get("content")
                         .getAsString();
-
-                    context.getLogger().info("Used model: " + model);
                     break;
                 }
 
