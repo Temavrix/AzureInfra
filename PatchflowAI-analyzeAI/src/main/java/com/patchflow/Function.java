@@ -10,10 +10,8 @@ import com.google.gson.JsonArray;
 
 public class Function {
 
-
     @FunctionName("analyzeAI")
     public HttpResponseMessage run(
-
         @HttpTrigger(
             name = "request",
             methods = {HttpMethod.POST},
@@ -21,10 +19,8 @@ public class Function {
         )
         HttpRequestMessage<String> request,
         final ExecutionContext context
-
     ) {
         try {
-
             String body = request.getBody();
 
             if (body == null || body.isBlank()) {
@@ -42,14 +38,12 @@ public class Function {
             }
 
             if (!requestJson.has("prompt") || requestJson.get("prompt").isJsonNull()) {
-
                 return request.createResponseBuilder(HttpStatus.BAD_REQUEST)
                     .body("Missing prompt field")
                     .build();
             }
 
             String prompt = requestJson.get("prompt").getAsString();
-
             String apiKey = System.getenv( "OPENROUTER_API_KEY");
 
             if(apiKey == null){return request.createResponseBuilder(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -61,17 +55,12 @@ public class Function {
             HttpClient client = HttpClient.newHttpClient();
 
             String[] models = {
-                "google/gemma-4-31b-it:free",
-                "meta-llama/llama-3.3-70b-instruct:free",
-                "mistralai/mistral-small-3.2-24b-instruct:free",
-                "cohere/north-mini-code:free",
-                "nvidia/nemotron-3-ultra-550b-a55b:free"
+                "openrouter/free"
             };
 
             String aiResponse = null;
 
             for (String model : models) {
-
                 JsonObject payload = new JsonObject();
                 payload.addProperty("model", model);
                 payload.addProperty("max_tokens", 500);
@@ -83,7 +72,10 @@ public class Function {
 
                 JsonArray messages = new JsonArray();
                 messages.add(message);
+                JsonObject reasoning = new JsonObject();
+                reasoning.addProperty("effort", "none");
 
+                payload.add("reasoning", reasoning);
                 payload.add("messages", messages);
 
                 HttpRequest aiRequest = HttpRequest.newBuilder()
@@ -94,14 +86,11 @@ public class Function {
                     .header("X-Title", "PatchFlow")
                     .POST(HttpRequest.BodyPublishers.ofString(payload.toString()))
                     .build();
-
-                HttpResponse<String> response =
-                    client.send(aiRequest, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response = client.send(aiRequest, HttpResponse.BodyHandlers.ofString());
 
                 if (response.statusCode() == 429) {
                     continue;
                 }
-
                 if (response.statusCode() >= 400) {
                     continue;
                 }
@@ -114,15 +103,15 @@ public class Function {
                     continue;
                 }
                 
-                if (jsonResponse.has("choices")) {
-                    aiResponse = jsonResponse
-                        .getAsJsonArray("choices")
-                        .get(0)
-                        .getAsJsonObject()
-                        .getAsJsonObject("message")
-                        .get("content")
-                        .getAsString();
-                    break;
+                if (jsonResponse.has("choices") && !jsonResponse.get("choices").isJsonNull()) {
+                    JsonObject messageo = jsonResponse.getAsJsonArray("choices")
+                            .get(0)
+                            .getAsJsonObject()
+                            .getAsJsonObject("message");
+
+                    if (messageo.has("content") && !messageo.get("content").isJsonNull()) {
+                        aiResponse = messageo.get("content").getAsString();
+                    }
                 }
 
 
@@ -142,19 +131,18 @@ public class Function {
             }
 
             if (aiResponse == null) {
-                    return request.createResponseBuilder(HttpStatus.TOO_MANY_REQUESTS)
-                        .body("All AI models are currently unavailable.")
-                        .build();
-                }
+                return request.createResponseBuilder(HttpStatus.TOO_MANY_REQUESTS)
+                    .body("AI model returned no content.")
+                    .build();
+            }
 
             return request.createResponseBuilder(HttpStatus.OK).body(aiResponse).build();
         }
         catch(Exception e){
             e.printStackTrace();
             context.getLogger().severe(e.getMessage());
-
             return request.createResponseBuilder(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(e.getMessage())
+                .body("Internal Server Error")
                 .build();
 
         }
